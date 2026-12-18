@@ -272,6 +272,11 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
       <div class="seg2" role="group" aria-label="作答方式"><button data-am="quick">快答（只寫答案）</button><button data-am="vertical">逐步作答（每一步寫出來）</button></div>
       <small>逐步作答會把每一行的計算結果留空讓孩子填，能看出是哪一步算錯；限時衝刺固定用快答，情境題只寫答案。</small>
     </div>
+    <div class="ansmode" id="langBox">
+      <span>題目語言</span>
+      <div class="seg2" role="group" aria-label="題目語言"><button data-lg="zh">中文</button><button data-lg="en" lang="en">English</button></div>
+      <small>切到 English 後，作答畫面（題目、情境題、提示和對錯回饋）和學習單都會用英文。</small>
+    </div>
     <div class="ansmode" id="stepBox">
       <span>步驟數</span>
       <div class="seg2" role="group" aria-label="步驟數"><button data-so="0">依各題型設定</button><button data-so="2">2 步</button><button data-so="3">3 步</button><button data-so="4">4 步</button></div>
@@ -315,6 +320,7 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
       <fieldset><legend>題型</legend><div class="chips" id="wsTypes"></div></fieldset>
       <label>題數<select id="wsN"><option>10</option><option selected>20</option><option>30</option><option>40</option></select></label>
       <label>排版<select id="wsLay"><option value="h">只寫答案</option><option value="s">逐步（留算式行）</option></select></label>
+      <label>語言<select id="wsLang"><option value="zh">中文</option><option value="en">English</option></select></label>
       <label>標題<input id="wsTitle" value="多步驟計算練習"></label>
       <label class="ck"><input type="checkbox" id="wsAns" checked> 附答案頁</label>
     </div>
@@ -348,12 +354,12 @@ function withZero(n){if(n<3)return n===2?rnd(1,9)*10:rdig(n);let s=String(rnd(1,
 function rangeMult(m,digits){const lo=Math.max(2,Math.ceil(10**(digits-1)/m)),hi=Math.floor((10**digits-1)/m);return lo>hi?null:rnd(lo,hi)}
 
 const TYPES={
-  as2:{name:'加減多步驟',code:'A1'},
-  mul2:{name:'連乘',code:'A2'},
-  div2:{name:'連除',code:'A3'},
-  md2:{name:'乘除混合',code:'A4'},
-  mx:{name:'四則混合',code:'A5'},
-  word:{name:'情境題',code:'情境'}
+  as2:{name:'加減多步驟',en:'Multi-step + and −',code:'A1'},
+  mul2:{name:'連乘',en:'Repeated multiplication',code:'A2'},
+  div2:{name:'連除',en:'Repeated division',code:'A3'},
+  md2:{name:'乘除混合',en:'Mixed × and ÷',code:'A4'},
+  mx:{name:'四則混合',en:'Mixed operations',code:'A5'},
+  word:{name:'情境題',en:'Word problems',code:'情境'}
 };
 const TYPE_KEYS=Object.keys(TYPES);
 
@@ -527,57 +533,64 @@ function genMX(cfg){
 
 // ---------- Word problems (情境題) ----------
 const NAMES=['小明','小華','小美','阿傑','小芳','志豪','雅婷','宇翔','佳穎','品妤','柏宇','欣妍','家豪','子晴'];
+const NAMES_EN=['Tom','Amy','Ben','Lily','Jack','Emma','Leo','Mia','Sam','Zoe','Max','Ella','Ryan','Chloe'];
 const SCHOOLS=['陽光國小','海風國小','山城國小','彩虹國小','向日葵國小'];
-const nm=()=>pick(NAMES),sc=()=>pick(SCHOOLS);
+const SCHOOLS_EN=['Sunshine Elementary','Sea Breeze Elementary','Hill Town Elementary','Rainbow Elementary','Sunflower Elementary'];
+const CUR={n:0,s:0};
+const nm=()=>NAMES[CUR.n],nmE=()=>NAMES_EN[CUR.n],sc=()=>SCHOOLS[CUR.s],scE=()=>SCHOOLS_EN[CUR.s];
 function big(d){return rdig(rnd(Math.max(2,d-1),d))}
 function mid(d){return rdig(rnd(2,Math.max(2,d-1)))}
 function sm(d){return d>=4&&Math.random()<.5?rnd(11,40):rnd(2,9)}
+// each template returns zh fields + e:{t,u,u2,note}
 const W=[
- {id:'lib',s:1,g:d=>{const a=big(d),b=big(d);return{t:`${sc()}圖書館上個月借出 ${a} 本書，這個月借出 ${b} 本書，兩個月一共借出幾本書？`,ans:a+b,u:'本',eq:`${a} + ${b} = ${a+b}`,nums:[a,b]}}},
- {id:'town',s:1,g:d=>{const a=big(d),b=big(d);return{t:`甲鎮有 ${a} 人，乙鎮有 ${b} 人，兩個鎮一共有多少人？`,ans:a+b,u:'人',eq:`${a} + ${b} = ${a+b}`,nums:[a,b]}}},
- {id:'bike',s:1,g:d=>{let a=big(d),b=mid(d);if(a<=b)a=b+rnd(10,99);return{t:`${nm()}存了 ${a} 元，買了一台 ${b} 元的腳踏車，還剩下多少元？`,ans:a-b,u:'元',eq:`${a} − ${b} = ${a-b}`,nums:[a,b]}}},
- {id:'phone',s:1,g:d=>{let a=big(d),b=big(d);if(a<b)[a,b]=[b,a];if(a===b)a+=rnd(10,90);return{t:`A 牌平板一台 ${a} 元，B 牌平板一台 ${b} 元，A 牌比 B 牌貴多少元？`,ans:a-b,u:'元',eq:`${a} − ${b} = ${a-b}`,nums:[a,b],traps:[{v:a+b,l:'列式錯誤'}]}}},
- {id:'orange',s:1,g:d=>{let a=big(d),b=mid(d);if(a<=b)a=b+rnd(10,99);return{t:`果園今天採收了 ${a} 顆柳丁，賣出 ${b} 顆，還剩下幾顆？`,ans:a-b,u:'顆',eq:`${a} − ${b} = ${a-b}`,nums:[a,b]}}},
- {id:'apple',s:1,g:d=>{const a=mid(d),b=sm(d);return{t:`一箱蘋果有 ${a} 顆，${b} 箱一共有幾顆蘋果？`,ans:a*b,u:'顆',eq:`${a} × ${b} = ${a*b}`,nums:[a,b]}}},
- {id:'mask',s:1,g:d=>{const a=mid(d),b=sm(d);return{t:`工廠每小時可以生產 ${a} 個口罩，連續生產 ${b} 小時，一共生產幾個口罩？`,ans:a*b,u:'個',eq:`${a} × ${b} = ${a*b}`,nums:[a,b]}}},
- {id:'train',s:1,g:d=>{const a=rnd(60,d>=4?299:99),b=sm(d);return{t:`火車每小時行駛 ${a} 公里，${b} 小時一共行駛多少公里？`,ans:a*b,u:'公里',eq:`${a} × ${b} = ${a*b}`,nums:[a,b]}}},
- {id:'track',s:1,g:d=>{const a=pick([200,250,300,400]),b=rnd(2,d>=4?40:9);return{t:`操場跑一圈是 ${a} 公尺，${nm()}跑了 ${b} 圈，一共跑了幾公尺？`,ans:a*b,u:'公尺',eq:`${a} × ${b} = ${a*b}`,nums:[a,b]}}},
- {id:'save',s:1,g:d=>{const a=rnd(2,d>=4?40:9)*50,b=rnd(2,24);return{t:`${nm()}每個月存 ${a} 元，存了 ${b} 個月，一共存了多少元？`,ans:a*b,u:'元',eq:`${a} × ${b} = ${a*b}`,nums:[a,b]}}},
- {id:'sticker',s:1,g:d=>{const b=sm(d),q=rnd(2,Math.max(3,Math.floor((10**d-1)/b/2)));const a=b*q;return{t:`把 ${a} 張貼紙平分給 ${b} 位同學，每人可以分到幾張？`,ans:q,u:'張',eq:`${a} ÷ ${b} = ${q}`,nums:[a,b],traps:[{v:a*b,l:'列式錯誤'}]}}},
- {id:'team',s:1,g:d=>{const b=rnd(3,d>=4?24:9),q=rnd(5,Math.max(6,Math.floor((10**d-1)/b/3)));const a=b*q;return{t:`${sc()}有 ${a} 位學生，平均分成 ${b} 隊參加大隊接力，每隊有幾人？`,ans:q,u:'人',eq:`${a} ÷ ${b} = ${q}`,nums:[a,b]}}},
- {id:'candy',s:1,g:d=>{const b=rnd(3,d>=4?25:9),q=rnd(3,Math.max(4,Math.floor((10**d-1)/b/2))),r=rnd(1,b-1);const a=b*q+r;return{t:`有 ${a} 顆糖果，每 ${b} 顆裝成一包，可以裝成幾包？還剩幾顆？`,ans:q,ans2:r,u:'包',u2:'顆',eq:`${a} ÷ ${b} = ${q} … ${r}`,nums:[a,b]}}},
- {id:'egg',s:1,g:d=>{const b=pick([6,10,12,15,20,30]),q=rnd(3,Math.max(4,Math.floor((10**d-1)/b/2))),r=rnd(1,b-1);const a=b*q+r;return{t:`養雞場今天收集了 ${a} 顆雞蛋，每盒裝 ${b} 顆，可以裝滿幾盒？還剩幾顆？`,ans:q,ans2:r,u:'盒',u2:'顆',eq:`${a} ÷ ${b} = ${q} … ${r}`,nums:[a,b]}}},
- {id:'bus',s:1,g:d=>{const b=pick([35,40,42,45,48]),q=rnd(2,Math.max(3,Math.floor((10**d-1)/b/2))),r=rnd(1,b-1);const a=b*q+r;return{t:`有 ${a} 位學生要搭遊覽車去校外教學，每輛車最多坐 ${b} 人，至少需要幾輛車？`,ans:q+1,u:'輛',eq:`${a} ÷ ${b} = ${q} … ${r}，${q} + 1 = ${q+1}`,note:`還剩 ${r} 人也要坐車，所以要再加 1 輛。`,nums:[a,b],traps:[{v:q,l:'餘數處理錯誤'}]}}},
- {id:'bento',s:1,g:d=>{const b=pick([65,70,75,80,85,90,95,100,110,120]),q=rnd(2,Math.max(3,Math.floor((10**d-1)/b/2))),r=rnd(1,b-1);const a=b*q+r;return{t:`${nm()}有 ${a} 元，一個便當 ${b} 元，最多可以買幾個便當？`,ans:q,u:'個',eq:`${a} ÷ ${b} = ${q} … ${r}`,note:`剩下的 ${r} 元不夠再買一個，所以不算。`,nums:[a,b],traps:[{v:q+1,l:'餘數處理錯誤'}]}}},
- {id:'concert',s:2,g:d=>{const a=big(d),b=mid(d),c=mid(d);if(a<=b)return null;return{t:`演唱會場內原本有 ${a} 人，中場有 ${b} 人離開，後來又進場 ${c} 人，現在場內有多少人？`,ans:a-b+c,u:'人',eq:`${a} − ${b} + ${c} = ${a-b+c}`,nums:[a,b,c,a-b],traps:[{v:a-b,l:'只算了一步'},{v:a+b+c,l:'列式錯誤'}]}}},
- {id:'recycle',s:2,g:d=>{const a=mid(d),b=mid(d),c=mid(d);return{t:`全校回收寶特瓶：星期一 ${a} 個、星期二 ${b} 個、星期三 ${c} 個，三天一共回收幾個？`,ans:a+b+c,u:'個',eq:`${a} + ${b} + ${c} = ${a+b+c}`,nums:[a,b,c,a+b],traps:[{v:a+b,l:'只算了一步'}]}}},
- {id:'pencil',s:2,g:d=>{const c=rnd(2,d>=4?12:6),b=rnd(2,12);const a=pick([12,24,36,48,10,20,30]);if((a*b)%c)return null;return{t:`一盒鉛筆有 ${a} 枝，學校買了 ${b} 盒，平分給 ${c} 個班級，每班分到幾枝？`,ans:a*b/c,u:'枝',eq:`${a} × ${b} ÷ ${c} = ${a*b/c}`,nums:[a,b,c,a*b],traps:[{v:a*b,l:'只算了一步'}]}}},
- {id:'change',s:2,g:d=>{const c=pick([180,200,250,280,300,320,350]),b=rnd(2,d>=4?20:4);const a=Math.ceil(c*b/100)*100+pick([0,100,500,1000]);return{t:`${nm()}帶了 ${a} 元去看電影，買了 ${b} 張每張 ${c} 元的電影票，可以找回多少元？`,ans:a-b*c,u:'元',eq:`${a} − ${c} × ${b} = ${a} − ${b*c} = ${a-b*c}`,nums:[a,b,c,b*c],traps:[{v:b*c,l:'只算了一步'}]}}},
- {id:'fare',s:2,g:d=>{const a=pick([120,150,180,200,240,300]),c=a/2,b=rnd(2,d>=4?30:5),e=rnd(2,d>=4?30:5);return{t:`遊樂園全票一張 ${a} 元，買了 ${b} 張；半票一張 ${c} 元，買了 ${e} 張，一共要付多少元？`,ans:a*b+c*e,u:'元',eq:`${a} × ${b} + ${c} × ${e} = ${a*b} + ${c*e} = ${a*b+c*e}`,nums:[a,b,c,e,a*b,c*e],traps:[{v:a*b,l:'只算了一步'},{v:(a+c)*(b+e),l:'列式錯誤'}]}}},
- {id:'flour',s:2,g:d=>{const b=pick([45,50,60,75,80,120,150]),c=rnd(3,d>=4?40:6);const a=b*c+rnd(1,d>=4?2000:300);return{t:`麵包店有 ${a} 公克麵粉，每個麵包用 ${b} 公克，做了 ${c} 個麵包後，還剩多少公克麵粉？`,ans:a-b*c,u:'公克',eq:`${a} − ${b} × ${c} = ${a} − ${b*c} = ${a-b*c}`,nums:[a,b,c,b*c],traps:[{v:b*c,l:'只算了一步'},{v:(a-b)*c,l:'運算順序錯誤'}]}}},
- {id:'gift',s:2,g:d=>{const c=rnd(5,30),q=rnd(20,d>=4?300:30),b=pick([100,200,300,500]);const a=c*q+b;return{t:`全班要買一份 ${a} 元的禮物送給老師，班長先出 ${b} 元，剩下的由 ${c} 位同學平分，每人要出多少元？`,ans:q,u:'元',eq:`(${a} − ${b}) ÷ ${c} = ${a-b} ÷ ${c} = ${q}`,nums:[a,b,c,a-b],traps:[{v:a-b,l:'只算了一步'}]}}},
- {id:'read',s:2,g:d=>{const a=rnd(8,d>=4?80:15),b=rnd(10,d>=4?120:20);return{t:`${nm()}星期一到星期五每天看 ${a} 頁書，星期六、日每天看 ${b} 頁，一個星期一共看幾頁？`,ans:5*a+2*b,u:'頁',eq:`${a} × 5 + ${b} × 2 = ${5*a} + ${2*b} = ${5*a+2*b}`,nums:[a,b,5*a,2*b],traps:[{v:a+b,l:'列式錯誤'},{v:5*a,l:'只算了一步'}]}}},
- {id:'cinema',s:2,g:d=>{const a=rnd(8,d>=4?40:12),b=rnd(10,d>=4?40:12),c=rnd(1,a*b-1);return{t:`電影院有 ${a} 排座位，每排 ${b} 個，已經坐了 ${c} 人，還有幾個空位？`,ans:a*b-c,u:'個',eq:`${a} × ${b} − ${c} = ${a*b} − ${c} = ${a*b-c}`,nums:[a,b,c,a*b],traps:[{v:a*b,l:'只算了一步'}]}}},
- {id:'fund',s:2,g:d=>{const a=big(d),b=mid(d);if(2*a+b>=10**d)return null;return{t:`甲班募得 ${a} 元愛心捐款，乙班比甲班多募 ${b} 元，兩班一共募得多少元？`,ans:2*a+b,u:'元',eq:`${a} + (${a} + ${b}) = ${a} + ${a+b} = ${2*a+b}`,nums:[a,b,a+b],traps:[{v:a+b,l:'只算了一步'}]}}},
- {id:'avg',s:2,g:d=>{const a=mid(d),b=mid(d);let c=mid(d);c+=(3-(a+b+c)%3)%3;const s=a+b+c;return{t:`飲料店三天分別賣出 ${a} 杯、${b} 杯、${c} 杯，平均每天賣出幾杯？`,ans:s/3,u:'杯',eq:`(${a} + ${b} + ${c}) ÷ 3 = ${s} ÷ 3 = ${s/3}`,nums:[a,b,c,s],traps:[{v:s,l:'只算了一步'}]}}},
- {id:'chicken',s:2,g:d=>{const a=pick([70,75,80,85,90,100]),b=rnd(20,d>=4?400:99);const c=rnd(Math.floor(a*b*.3),Math.floor(a*b*.7));return{t:`夜市雞排一份 ${a} 元，今晚賣出 ${b} 份，扣掉成本 ${c} 元，一共賺了多少元？`,ans:a*b-c,u:'元',eq:`${a} × ${b} − ${c} = ${a*b} − ${c} = ${a*b-c}`,nums:[a,b,c,a*b],traps:[{v:a*b,l:'只算了一步'}]}}},
- {id:'water',s:2,g:d=>{const b=rnd(15,d>=4?300:40),c=rnd(2,d>=4?30:7);const a=b*c+rnd(10,d>=4?3000:200);return{t:`水塔裡有 ${a} 公升的水，每天用掉 ${b} 公升，用了 ${c} 天後，還剩多少公升？`,ans:a-b*c,u:'公升',eq:`${a} − ${b} × ${c} = ${a} − ${b*c} = ${a-b*c}`,nums:[a,b,c,b*c],traps:[{v:b*c,l:'只算了一步'},{v:(a-b)*c,l:'運算順序錯誤'}]}}},
- {id:'seeds',s:2,g:d=>{const per=rnd(6,d>=4?30:12),rows=rnd(4,d>=4?30:9),bag=pick([4,5,6,8,10]);const tot=per*rows;if(tot%bag||bag===per||per===rows)return null;return{t:`菜園每排種 ${per} 棵高麗菜，一共種了 ${rows} 排。收成後每 ${bag} 棵裝成一箱，可以裝成幾箱？`,ans:tot/bag,u:'箱',eq:`${per} × ${rows} ÷ ${bag} = ${tot} ÷ ${bag} = ${tot/bag}`,nums:[per,rows,bag,tot],traps:[{v:tot,l:'只算了一步'}]}}},
- {id:'shop',s:2,g:d=>{const a=pick([25,30,35,40,45,60]),b=rnd(2,d>=4?20:6),c=pick([15,20,25,30]),e=rnd(2,d>=4?20:6);const tot=a*b+c*e;const pay=Math.ceil(tot/100)*100+pick([0,100,500]);return{t:`${nm()}買了 ${b} 枝每枝 ${a} 元的筆和 ${e} 本每本 ${c} 元的筆記本，付了 ${pay} 元，可以找回多少元？`,ans:pay-tot,u:'元',eq:`${pay} − (${a} × ${b} + ${c} × ${e}) = ${pay} − ${tot} = ${pay-tot}`,nums:[a,b,c,e,pay,tot],traps:[{v:tot,l:'只算了一步'}]}}}
+ {id:'lib',s:1,g:d=>{const a=big(d),b=big(d);return{t:`${sc()}圖書館上個月借出 ${a} 本書，這個月借出 ${b} 本書，兩個月一共借出幾本書？`,ans:a+b,u:'本',eq:`${a} + ${b} = ${a+b}`,nums:[a,b],e:{t:`The ${scE()} library lent out ${a} books last month and ${b} books this month. How many books did it lend out in the two months altogether?`,u:'books'}}}},
+ {id:'town',s:1,g:d=>{const a=big(d),b=big(d);return{t:`甲鎮有 ${a} 人，乙鎮有 ${b} 人，兩個鎮一共有多少人？`,ans:a+b,u:'人',eq:`${a} + ${b} = ${a+b}`,nums:[a,b],e:{t:`Town A has ${a} people and Town B has ${b} people. How many people live in the two towns altogether?`,u:'people'}}}},
+ {id:'bike',s:1,g:d=>{let a=big(d),b=mid(d);if(a<=b)a=b+rnd(10,99);return{t:`${nm()}存了 ${a} 元，買了一台 ${b} 元的腳踏車，還剩下多少元？`,ans:a-b,u:'元',eq:`${a} − ${b} = ${a-b}`,nums:[a,b],e:{t:`${nmE()} saved ${a} dollars and bought a bike for ${b} dollars. How much money is left?`,u:'dollars'}}}},
+ {id:'phone',s:1,g:d=>{let a=big(d),b=big(d);if(a<b)[a,b]=[b,a];if(a===b)a+=rnd(10,90);return{t:`A 牌平板一台 ${a} 元，B 牌平板一台 ${b} 元，A 牌比 B 牌貴多少元？`,ans:a-b,u:'元',eq:`${a} − ${b} = ${a-b}`,nums:[a,b],traps:[{v:a+b,l:'列式錯誤'}],e:{t:`Tablet A costs ${a} dollars and Tablet B costs ${b} dollars. How much more does Tablet A cost than Tablet B?`,u:'dollars'}}}},
+ {id:'orange',s:1,g:d=>{let a=big(d),b=mid(d);if(a<=b)a=b+rnd(10,99);return{t:`果園今天採收了 ${a} 顆柳丁，賣出 ${b} 顆，還剩下幾顆？`,ans:a-b,u:'顆',eq:`${a} − ${b} = ${a-b}`,nums:[a,b],e:{t:`An orchard picked ${a} oranges today and sold ${b} of them. How many oranges are left?`,u:'oranges'}}}},
+ {id:'apple',s:1,g:d=>{const a=mid(d),b=sm(d);return{t:`一箱蘋果有 ${a} 顆，${b} 箱一共有幾顆蘋果？`,ans:a*b,u:'顆',eq:`${a} × ${b} = ${a*b}`,nums:[a,b],e:{t:`One box holds ${a} apples. How many apples are there in ${b} boxes?`,u:'apples'}}}},
+ {id:'mask',s:1,g:d=>{const a=mid(d),b=sm(d);return{t:`工廠每小時可以生產 ${a} 個口罩，連續生產 ${b} 小時，一共生產幾個口罩？`,ans:a*b,u:'個',eq:`${a} × ${b} = ${a*b}`,nums:[a,b],e:{t:`A factory makes ${a} face masks every hour. How many masks does it make in ${b} hours?`,u:'masks'}}}},
+ {id:'train',s:1,g:d=>{const a=rnd(60,d>=4?299:99),b=sm(d);return{t:`火車每小時行駛 ${a} 公里，${b} 小時一共行駛多少公里？`,ans:a*b,u:'公里',eq:`${a} × ${b} = ${a*b}`,nums:[a,b],e:{t:`A train travels ${a} kilometers every hour. How far does it travel in ${b} hours?`,u:'km'}}}},
+ {id:'track',s:1,g:d=>{const a=pick([200,250,300,400]),b=rnd(2,d>=4?40:9);return{t:`操場跑一圈是 ${a} 公尺，${nm()}跑了 ${b} 圈，一共跑了幾公尺？`,ans:a*b,u:'公尺',eq:`${a} × ${b} = ${a*b}`,nums:[a,b],e:{t:`One lap around the track is ${a} meters. ${nmE()} ran ${b} laps. How many meters did ${nmE()} run in total?`,u:'meters'}}}},
+ {id:'save',s:1,g:d=>{const a=rnd(2,d>=4?40:9)*50,b=rnd(2,24);return{t:`${nm()}每個月存 ${a} 元，存了 ${b} 個月，一共存了多少元？`,ans:a*b,u:'元',eq:`${a} × ${b} = ${a*b}`,nums:[a,b],e:{t:`${nmE()} saves ${a} dollars every month. How much has ${nmE()} saved after ${b} months?`,u:'dollars'}}}},
+ {id:'sticker',s:1,g:d=>{const b=sm(d),q=rnd(2,Math.max(3,Math.floor((10**d-1)/b/2)));const a=b*q;return{t:`把 ${a} 張貼紙平分給 ${b} 位同學，每人可以分到幾張？`,ans:q,u:'張',eq:`${a} ÷ ${b} = ${q}`,nums:[a,b],traps:[{v:a*b,l:'列式錯誤'}],e:{t:`${a} stickers are shared equally among ${b} classmates. How many stickers does each classmate get?`,u:'stickers'}}}},
+ {id:'team',s:1,g:d=>{const b=rnd(3,d>=4?24:9),q=rnd(5,Math.max(6,Math.floor((10**d-1)/b/3)));const a=b*q;return{t:`${sc()}有 ${a} 位學生，平均分成 ${b} 隊參加大隊接力，每隊有幾人？`,ans:q,u:'人',eq:`${a} ÷ ${b} = ${q}`,nums:[a,b],e:{t:`${scE()} has ${a} students. They are split equally into ${b} relay teams. How many students are on each team?`,u:'students'}}}},
+ {id:'candy',s:1,g:d=>{const b=rnd(3,d>=4?25:9),q=rnd(3,Math.max(4,Math.floor((10**d-1)/b/2))),r=rnd(1,b-1);const a=b*q+r;return{t:`有 ${a} 顆糖果，每 ${b} 顆裝成一包，可以裝成幾包？還剩幾顆？`,ans:q,ans2:r,u:'包',u2:'顆',eq:`${a} ÷ ${b} = ${q} … ${r}`,nums:[a,b],e:{t:`There are ${a} candies. Every ${b} candies go into one bag. How many bags can be filled, and how many candies are left over?`,u:'bags',u2:'candies'}}}},
+ {id:'egg',s:1,g:d=>{const b=pick([6,10,12,15,20,30]),q=rnd(3,Math.max(4,Math.floor((10**d-1)/b/2))),r=rnd(1,b-1);const a=b*q+r;return{t:`養雞場今天收集了 ${a} 顆雞蛋，每盒裝 ${b} 顆，可以裝滿幾盒？還剩幾顆？`,ans:q,ans2:r,u:'盒',u2:'顆',eq:`${a} ÷ ${b} = ${q} … ${r}`,nums:[a,b],e:{t:`A chicken farm collected ${a} eggs today. Each carton holds ${b} eggs. How many cartons can be filled, and how many eggs are left over?`,u:'cartons',u2:'eggs'}}}},
+ {id:'bus',s:1,g:d=>{const b=pick([35,40,42,45,48]),q=rnd(2,Math.max(3,Math.floor((10**d-1)/b/2))),r=rnd(1,b-1);const a=b*q+r;return{t:`有 ${a} 位學生要搭遊覽車去校外教學，每輛車最多坐 ${b} 人，至少需要幾輛車？`,ans:q+1,u:'輛',eq:`${a} ÷ ${b} = ${q} … ${r}，${q} + 1 = ${q+1}`,note:`還剩 ${r} 人也要坐車，所以要再加 1 輛。`,nums:[a,b],traps:[{v:q,l:'餘數處理錯誤'}],e:{t:`${a} students are going on a field trip by bus. Each bus can hold at most ${b} people. What is the smallest number of buses they need?`,u:'buses',note:`The ${r} students left over also need a seat, so 1 more bus is needed.`}}}},
+ {id:'bento',s:1,g:d=>{const b=pick([65,70,75,80,85,90,95,100,110,120]),q=rnd(2,Math.max(3,Math.floor((10**d-1)/b/2))),r=rnd(1,b-1);const a=b*q+r;return{t:`${nm()}有 ${a} 元，一個便當 ${b} 元，最多可以買幾個便當？`,ans:q,u:'個',eq:`${a} ÷ ${b} = ${q} … ${r}`,note:`剩下的 ${r} 元不夠再買一個，所以不算。`,nums:[a,b],traps:[{v:q+1,l:'餘數處理錯誤'}],e:{t:`${nmE()} has ${a} dollars. One lunch box costs ${b} dollars. What is the largest number of lunch boxes ${nmE()} can buy?`,u:'lunch boxes',note:`The ${r} dollars left are not enough for another lunch box, so they don't count.`}}}},
+ {id:'concert',s:2,g:d=>{const a=big(d),b=mid(d),c=mid(d);if(a<=b)return null;return{t:`演唱會場內原本有 ${a} 人，中場有 ${b} 人離開，後來又進場 ${c} 人，現在場內有多少人？`,ans:a-b+c,u:'人',eq:`${a} − ${b} + ${c} = ${a-b+c}`,nums:[a,b,c,a-b],traps:[{v:a-b,l:'只算了一步'},{v:a+b+c,l:'列式錯誤'}],e:{t:`There were ${a} people at a concert. At the break, ${b} people left, and then ${c} more people came in. How many people are at the concert now?`,u:'people'}}}},
+ {id:'recycle',s:2,g:d=>{const a=mid(d),b=mid(d),c=mid(d);return{t:`全校回收寶特瓶：星期一 ${a} 個、星期二 ${b} 個、星期三 ${c} 個，三天一共回收幾個？`,ans:a+b+c,u:'個',eq:`${a} + ${b} + ${c} = ${a+b+c}`,nums:[a,b,c,a+b],traps:[{v:a+b,l:'只算了一步'}],e:{t:`The school recycled plastic bottles: ${a} on Monday, ${b} on Tuesday and ${c} on Wednesday. How many bottles did it recycle in the three days?`,u:'bottles'}}}},
+ {id:'pencil',s:2,g:d=>{const c=rnd(2,d>=4?12:6),b=rnd(2,12);const a=pick([12,24,36,48,10,20,30]);if((a*b)%c)return null;return{t:`一盒鉛筆有 ${a} 枝，學校買了 ${b} 盒，平分給 ${c} 個班級，每班分到幾枝？`,ans:a*b/c,u:'枝',eq:`${a} × ${b} ÷ ${c} = ${a*b/c}`,nums:[a,b,c,a*b],traps:[{v:a*b,l:'只算了一步'}],e:{t:`A box has ${a} pencils. The school bought ${b} boxes and shared the pencils equally among ${c} classes. How many pencils does each class get?`,u:'pencils'}}}},
+ {id:'change',s:2,g:d=>{const c=pick([180,200,250,280,300,320,350]),b=rnd(2,d>=4?20:4);const a=Math.ceil(c*b/100)*100+pick([0,100,500,1000]);return{t:`${nm()}帶了 ${a} 元去看電影，買了 ${b} 張每張 ${c} 元的電影票，可以找回多少元？`,ans:a-b*c,u:'元',eq:`${a} − ${c} × ${b} = ${a} − ${b*c} = ${a-b*c}`,nums:[a,b,c,b*c],traps:[{v:b*c,l:'只算了一步'}],e:{t:`${nmE()} took ${a} dollars to the movies and bought ${b} tickets at ${c} dollars each. How much change does ${nmE()} get?`,u:'dollars'}}}},
+ {id:'fare',s:2,g:d=>{const a=pick([120,150,180,200,240,300]),c=a/2,b=rnd(2,d>=4?30:5),e=rnd(2,d>=4?30:5);return{t:`遊樂園全票一張 ${a} 元，買了 ${b} 張；半票一張 ${c} 元，買了 ${e} 張，一共要付多少元？`,ans:a*b+c*e,u:'元',eq:`${a} × ${b} + ${c} × ${e} = ${a*b} + ${c*e} = ${a*b+c*e}`,nums:[a,b,c,e,a*b,c*e],traps:[{v:a*b,l:'只算了一步'},{v:(a+c)*(b+e),l:'列式錯誤'}],e:{t:`At an amusement park, an adult ticket costs ${a} dollars and a child ticket costs ${c} dollars. A group bought ${b} adult tickets and ${e} child tickets. How much did they pay altogether?`,u:'dollars'}}}},
+ {id:'flour',s:2,g:d=>{const b=pick([45,50,60,75,80,120,150]),c=rnd(3,d>=4?40:6);const a=b*c+rnd(1,d>=4?2000:300);return{t:`麵包店有 ${a} 公克麵粉，每個麵包用 ${b} 公克，做了 ${c} 個麵包後，還剩多少公克麵粉？`,ans:a-b*c,u:'公克',eq:`${a} − ${b} × ${c} = ${a} − ${b*c} = ${a-b*c}`,nums:[a,b,c,b*c],traps:[{v:b*c,l:'只算了一步'},{v:(a-b)*c,l:'運算順序錯誤'}],e:{t:`A bakery has ${a} grams of flour. Each loaf of bread uses ${b} grams. After making ${c} loaves, how many grams of flour are left?`,u:'grams'}}}},
+ {id:'gift',s:2,g:d=>{const c=rnd(5,30),q=rnd(20,d>=4?300:30),b=pick([100,200,300,500]);const a=c*q+b;return{t:`全班要買一份 ${a} 元的禮物送給老師，班長先出 ${b} 元，剩下的由 ${c} 位同學平分，每人要出多少元？`,ans:q,u:'元',eq:`(${a} − ${b}) ÷ ${c} = ${a-b} ÷ ${c} = ${q}`,nums:[a,b,c,a-b],traps:[{v:a-b,l:'只算了一步'}],e:{t:`A class wants to buy a gift for their teacher that costs ${a} dollars. The class leader pays ${b} dollars first, and ${c} students share the rest equally. How much does each of them pay?`,u:'dollars'}}}},
+ {id:'read',s:2,g:d=>{const a=rnd(8,d>=4?80:15),b=rnd(10,d>=4?120:20);return{t:`${nm()}星期一到星期五每天看 ${a} 頁書，星期六、日每天看 ${b} 頁，一個星期一共看幾頁？`,ans:5*a+2*b,u:'頁',eq:`${a} × 5 + ${b} × 2 = ${5*a} + ${2*b} = ${5*a+2*b}`,nums:[a,b,5*a,2*b],traps:[{v:a+b,l:'列式錯誤'},{v:5*a,l:'只算了一步'}],e:{t:`${nmE()} reads ${a} pages a day from Monday to Friday, and ${b} pages a day on Saturday and Sunday. How many pages does ${nmE()} read in one week?`,u:'pages'}}}},
+ {id:'cinema',s:2,g:d=>{const a=rnd(8,d>=4?40:12),b=rnd(10,d>=4?40:12),c=rnd(1,a*b-1);return{t:`電影院有 ${a} 排座位，每排 ${b} 個，已經坐了 ${c} 人，還有幾個空位？`,ans:a*b-c,u:'個',eq:`${a} × ${b} − ${c} = ${a*b} − ${c} = ${a*b-c}`,nums:[a,b,c,a*b],traps:[{v:a*b,l:'只算了一步'}],e:{t:`A cinema has ${a} rows of seats with ${b} seats in each row. ${c} people are already sitting down. How many seats are still empty?`,u:'seats'}}}},
+ {id:'fund',s:2,g:d=>{const a=big(d),b=mid(d);if(2*a+b>=10**d)return null;return{t:`甲班募得 ${a} 元愛心捐款，乙班比甲班多募 ${b} 元，兩班一共募得多少元？`,ans:2*a+b,u:'元',eq:`${a} + (${a} + ${b}) = ${a} + ${a+b} = ${2*a+b}`,nums:[a,b,a+b],traps:[{v:a+b,l:'只算了一步'}],e:{t:`Class A raised ${a} dollars for charity. Class B raised ${b} dollars more than Class A. How much did the two classes raise altogether?`,u:'dollars'}}}},
+ {id:'avg',s:2,g:d=>{const a=mid(d),b=mid(d);let c=mid(d);c+=(3-(a+b+c)%3)%3;const s=a+b+c;return{t:`飲料店三天分別賣出 ${a} 杯、${b} 杯、${c} 杯，平均每天賣出幾杯？`,ans:s/3,u:'杯',eq:`(${a} + ${b} + ${c}) ÷ 3 = ${s} ÷ 3 = ${s/3}`,nums:[a,b,c,s],traps:[{v:s,l:'只算了一步'}],e:{t:`A drink shop sold ${a}, ${b} and ${c} cups of tea on three days. On average, how many cups did it sell each day?`,u:'cups'}}}},
+ {id:'chicken',s:2,g:d=>{const a=pick([70,75,80,85,90,100]),b=rnd(20,d>=4?400:99);const c=rnd(Math.floor(a*b*.3),Math.floor(a*b*.7));return{t:`夜市雞排一份 ${a} 元，今晚賣出 ${b} 份，扣掉成本 ${c} 元，一共賺了多少元？`,ans:a*b-c,u:'元',eq:`${a} × ${b} − ${c} = ${a*b} − ${c} = ${a*b-c}`,nums:[a,b,c,a*b],traps:[{v:a*b,l:'只算了一步'}],e:{t:`A night-market stall sells fried chicken for ${a} dollars a piece. Tonight it sold ${b} pieces. After taking away ${c} dollars of costs, how much money did the stall make?`,u:'dollars'}}}},
+ {id:'water',s:2,g:d=>{const b=rnd(15,d>=4?300:40),c=rnd(2,d>=4?30:7);const a=b*c+rnd(10,d>=4?3000:200);return{t:`水塔裡有 ${a} 公升的水，每天用掉 ${b} 公升，用了 ${c} 天後，還剩多少公升？`,ans:a-b*c,u:'公升',eq:`${a} − ${b} × ${c} = ${a} − ${b*c} = ${a-b*c}`,nums:[a,b,c,b*c],traps:[{v:b*c,l:'只算了一步'},{v:(a-b)*c,l:'運算順序錯誤'}],e:{t:`A water tank holds ${a} liters of water. ${b} liters are used every day. How many liters are left after ${c} days?`,u:'liters'}}}},
+ {id:'seeds',s:2,g:d=>{const per=rnd(6,d>=4?30:12),rows=rnd(4,d>=4?30:9),bag=pick([4,5,6,8,10]);const tot=per*rows;if(tot%bag||bag===per||per===rows)return null;return{t:`菜園每排種 ${per} 棵高麗菜，一共種了 ${rows} 排。收成後每 ${bag} 棵裝成一箱，可以裝成幾箱？`,ans:tot/bag,u:'箱',eq:`${per} × ${rows} ÷ ${bag} = ${tot} ÷ ${bag} = ${tot/bag}`,nums:[per,rows,bag,tot],traps:[{v:tot,l:'只算了一步'}],e:{t:`A vegetable garden has ${rows} rows with ${per} cabbages in each row. After the harvest, every ${bag} cabbages are packed into one box. How many boxes can be packed?`,u:'boxes'}}}},
+ {id:'shop',s:2,g:d=>{const a=pick([25,30,35,40,45,60]),b=rnd(2,d>=4?20:6),c=pick([15,20,25,30]),e=rnd(2,d>=4?20:6);const tot=a*b+c*e;const pay=Math.ceil(tot/100)*100+pick([0,100,500]);return{t:`${nm()}買了 ${b} 枝每枝 ${a} 元的筆和 ${e} 本每本 ${c} 元的筆記本，付了 ${pay} 元，可以找回多少元？`,ans:pay-tot,u:'元',eq:`${pay} − (${a} × ${b} + ${c} × ${e}) = ${pay} − ${tot} = ${pay-tot}`,nums:[a,b,c,e,pay,tot],traps:[{v:tot,l:'只算了一步'}],e:{t:`${nmE()} bought ${b} pens at ${a} dollars each and ${e} notebooks at ${c} dollars each, and paid ${pay} dollars. How much change does ${nmE()} get?`,u:'dollars'}}}}
 ];
 function genWord(cfg){
   const d=Math.min(5,Math.max(2,cfg.d));
   const pool=cfg.tpl?W.filter(w=>w.id===cfg.tpl):W.filter(w=>cfg.steps==='mix'||String(w.s)===String(cfg.steps));
   for(let t=0;t<400;t++){
+    CUR.n=rnd(0,NAMES.length-1);CUR.s=rnd(0,SCHOOLS.length-1);
     const w=pick(pool.length?pool:W);const r=w.g(d);if(!r)continue;
     const all=r.nums.concat([r.ans,r.ans2||0]);
     if(all.some(x=>!Number.isInteger(x)||x<0||x>=10**d))continue;if(r.ans<=0)continue;
-    const q=mkQ('word',Object.assign({},cfg),r.t,r.ans,{d:{tpl:w.id,eq:r.eq,u:r.u,u2:r.u2,note:r.note,traps:r.traps||[],steps:w.s}});
+    const eqE=r.eq.replace(/ … /g,' R ').replace(/，/g,'; ');
+    const q=mkQ('word',Object.assign({},cfg),r.t,r.ans,{d:{tpl:w.id,eq:r.eq,u:r.u,u2:r.u2,note:r.note,traps:r.traps||[],steps:w.s,en:{t:r.e.t,u:r.e.u,u2:r.e.u2,note:r.e.note,eq:eqE}}});
     if(r.ans2!=null){q.ans2=r.ans2;q.two=true}
     return q;
   }
   return genWord({d:Math.min(5,d+1),steps:'1'});
 }
+
 const GEN={as2:genAS2,mul2:genMul2,div2:genDiv2,md2:genMD2,mx:genMX,word:genWord};
 function makeQ(type,cfg){return GEN[type](fillCfg(type,cfg))}
 
@@ -615,6 +628,24 @@ const TIPS={
  '計算錯誤':'把每一步寫下來，寫完用逆運算驗算一次。'
 };
 
+const LABEL_EN={'運算順序錯誤':'Order of operations','同級運算順序錯誤':'Left-to-right order','括號順序錯誤':'Brackets first','進位／借位錯誤':'Carrying or borrowing','加減計算錯誤':'Adding or subtracting','加法計算錯誤':'Addition','減法計算錯誤':'Subtraction','乘法計算錯誤':'Multiplication','除法計算錯誤':'Division','乘除計算錯誤':'Multiplying or dividing','只算了一步':'Only one step done','餘數處理錯誤':'What to do with the remainder','餘數計算錯誤':'Remainder','列式錯誤':'Choosing the operation','計算錯誤':'Calculation'};
+const TIPS_EN={
+ '運算順序錯誤':'With no brackets, do × and ÷ first, then + and −.',
+ '同級運算順序錯誤':'When there are only + and − (or only × and ÷), work from left to right, one step at a time.',
+ '括號順序錯誤':'Work out the brackets first: round brackets ( ) before square brackets [ ].',
+ '進位／借位錯誤':'Your answer is off by 10, 100 or so. Check that you carried or borrowed in every place.',
+ '加減計算錯誤':'Write down every step and line up ones with ones. Check your carrying and borrowing.',
+ '加法計算錯誤':'When a column adds up to 10 or more, carry the 1 to the next place on the left.',
+ '減法計算錯誤':'If you cannot subtract, borrow 1 ten from the left and remember that place is now 1 less. If it is 0, borrow from further left.',
+ '乘法計算錯誤':'Check your times tables, and check that you added every carry.',
+ '除法計算錯誤':'Check with quotient × divisor: it should equal the number you divided.',
+ '乘除計算錯誤':'× and ÷ also go from left to right. Check each step with the opposite operation.',
+ '只算了一步':'This problem needs two steps. After the first step, read the question again to see what it asks.',
+ '餘數處理錯誤':'When there is a remainder, think: do you need one more, or is the leftover not enough to count?',
+ '餘數計算錯誤':'Check the remainder with: number − quotient × divisor.',
+ '列式錯誤':'Look for key words (altogether, left, shared equally, each…) to choose the right operation.',
+ '計算錯誤':'Write down every step, then check your answer with the opposite operation.'
+};
 
 // ===================== UI =====================
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -625,7 +656,7 @@ const fmtT=s=>{s=Math.max(0,Math.round(s));return `${Math.floor(s/60)}:${String(
 const COARSE=matchMedia('(pointer:coarse)').matches;
 const LS='mathdojo_v2';
 
-function blank(){return{v:2,upd:0,settings:{enabled:Object.fromEntries(TYPE_KEYS.map(k=>[k,1])),mode:Object.fromEntries(TYPE_KEYS.map(k=>[k,'level'])),level:{as2:2,mul2:2,div2:2,md2:2,mx:2,word:3},custom:JSON.parse(JSON.stringify(DEF)),answer:'quick',childSwitch:true,adaptive:true,dailyN:15,lock:false,pin:'',sel:['as2','mul2','div2','md2','mx'],sprint:300,stepOv:0},days:{},errs:{},wrong:[],sessions:[],best:{},daily:{},adapt:{},round:null,rounds:[]}}
+function blank(){return{v:2,upd:0,settings:{enabled:Object.fromEntries(TYPE_KEYS.map(k=>[k,1])),mode:Object.fromEntries(TYPE_KEYS.map(k=>[k,'level'])),level:{as2:2,mul2:2,div2:2,md2:2,mx:2,word:3},custom:JSON.parse(JSON.stringify(DEF)),answer:'quick',childSwitch:true,adaptive:true,dailyN:15,lock:false,pin:'',sel:['as2','mul2','div2','md2','mx'],sprint:300,stepOv:0,lang:'zh'},days:{},errs:{},wrong:[],sessions:[],best:{},daily:{},adapt:{},round:null,rounds:[]}}
 function norm(d){const b=blank();d=Object.assign(b,d||{});d.settings=Object.assign(blank().settings,d.settings||{});for(const k of ['enabled','mode','level'])d.settings[k]=Object.assign(blank().settings[k],d.settings[k]||{});d.settings.custom=Object.assign(JSON.parse(JSON.stringify(DEF)),d.settings.custom||{});return d}
 let DATA;try{DATA=norm(JSON.parse(localStorage.getItem(LS)||'null'))}catch(e){DATA=blank()}
 let unlocked=false;
@@ -654,8 +685,12 @@ function lvlLabel(t){return ST().mode[t]==='level'?`Lv${ST().level[t]}`:'自訂'
 const enabledTypes=()=>TYPE_KEYS.filter(k=>ST().enabled[k]);
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2300)}
 function streak(){let d=todayStr(),n=0;if(!(DATA.daily[d]&&DATA.daily[d].done))d=addDays(d,-1);while(DATA.daily[d]&&DATA.daily[d].done){n++;d=addDays(d,-1)}return n}
-function ansStr(q){if(q.type==='div')return q.ans2?`${q.ans} … ${q.ans2}`:`${q.ans}`;if(q.type==='word'){return q.two?`${q.ans} ${q.d.u}，剩 ${q.ans2} ${q.d.u2}`:`${q.ans} ${q.d.u}`}return String(q.ans)}
-function qLabel(q){return q.type==='inv'?q.text:q.type==='word'?q.text:`${q.text} =`}
+const EN=()=>ST().lang==='en',tr=(zh,en)=>EN()?en:zh;
+const qText=q=>q.type==='word'&&EN()&&q.d.en?q.d.en.t:q.text;
+const labelTxt=l=>EN()?(LABEL_EN[l]||l):l,tipTxt=l=>EN()?(TIPS_EN[l]||''):(TIPS[l]||'');
+const KIND_EN={sprint:'5-minute sprint',twenty:'15-question challenge',word:'15 word problems',wrong:'Review mistakes',daily:"Today's task"};
+function ansStr(q){if(q.type==='div')return q.ans2?`${q.ans} … ${q.ans2}`:`${q.ans}`;if(q.type==='word'){if(EN()&&q.d.en)return q.two?`${q.ans} ${q.d.en.u}, ${q.ans2} ${q.d.en.u2} left over`:`${q.ans} ${q.d.en.u}`;return q.two?`${q.ans} ${q.d.u}，剩 ${q.ans2} ${q.d.u2}`:`${q.ans} ${q.d.u}`}return String(q.ans)}
+function qLabel(q){return q.type==='word'?qText(q):`${q.text} =`}
 
 // ---------- vertical rendering ----------
 function stepHTML(q,mode){ // 'in' | 'ans'
@@ -700,10 +735,12 @@ function renderHome(){
   $('#chips').innerHTML=en.map(k=>`<button class="chip ${s.sel.includes(k)?'on':''}" data-t="${k}" aria-pressed="${s.sel.includes(k)}"><b>${TYPES[k].name} <span class="lv">${lvlLabel(k)}</span></b><small>${esc(describe(k,cfgFor(k)))}</small></button>`).join('');
   $('#ansModeBox').style.display=(s.childSwitch||!(s.lock&&s.pin))?'':'none';
   $$('#ansModeBox [data-am]').forEach(b=>b.classList.toggle('on',b.dataset.am===s.answer));
+  $$('#langBox [data-lg]').forEach(b=>b.classList.toggle('on',b.dataset.lg===(s.lang||'zh')));
   $$('#stepBox [data-so]').forEach(b=>b.classList.toggle('on',+b.dataset.so===s.stepOv));$('#stepBox').style.display=$('#ansModeBox').style.display;
 }
 $('#chips').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;const s=ST(),k=c.dataset.t;if(s.sel.includes(k)){if(s.sel.length>1)s.sel=s.sel.filter(x=>x!==k)}else s.sel.push(k);save();renderHome()});
 $('#stepBox').addEventListener('click',e=>{const b=e.target.closest('[data-so]');if(!b)return;ST().stepOv=+b.dataset.so;save();renderHome()});
+$('#langBox').addEventListener('click',e=>{const b=e.target.closest('[data-lg]');if(!b)return;ST().lang=b.dataset.lg;save();renderHome()});
 $('#ansModeBox').addEventListener('click',e=>{const b=e.target.closest('[data-am]');if(!b)return;ST().answer=b.dataset.am;save();renderHome()});
 $('#goSprint').addEventListener('click',()=>startSession('sprint'));
 $('#goTwenty').addEventListener('click',()=>startSession('twenty'));
@@ -793,19 +830,20 @@ function nextQ(){
 }
 function renderQ(){
   const q=S.q,box=$('#qbox');$('#fb').className='fb';$('#fb').innerHTML='';resetOk();
-  $('#pmode').textContent=KIND_NAME[S.kind];
-  $('#pprog').textContent=S.total===Infinity?`第 ${S.n+1} 題`:`第 ${S.n+1} / ${S.total} 題`;
+  $('#pmode').textContent=tr(KIND_NAME[S.kind],KIND_EN[S.kind]);$('#quit').textContent=tr('✕ 結束','✕ Quit');
+  $('#pprog').textContent=EN()?(S.total===Infinity?`Q${S.n+1}`:`Q${S.n+1} / ${S.total}`):(S.total===Infinity?`第 ${S.n+1} 題`:`第 ${S.n+1} / ${S.total} 題`);
   $('#pscore').textContent=scoreTxt();
-  const lvTxt=q.wid?'錯題重練':lvlLabel(q.type);
-  $('#qtag').innerHTML=`<b>${TYPES[q.type].name}</b><span>${esc(lvTxt)}</span><span>${esc(describe(q.type,q.cfg))}</span>`;
+  const lvTxt=q.wid?tr('錯題重練','Review'):lvlLabel(q.type).replace('自訂',tr('自訂','Custom'));
+  $('#qtag').innerHTML=EN()?`<b>${TYPES[q.type].en}</b><span>${esc(lvTxt)}</span>`:`<b>${TYPES[q.type].name}</b><span>${esc(lvTxt)}</span><span>${esc(describe(q.type,q.cfg))}</span>`;
   const vt=$('#vtoggle');const can=canStep(q)&&S.kind!=='sprint'&&(ST().childSwitch||!(ST().lock&&ST().pin));
-  vt.style.display=can?'':'none';vt.textContent=S.useVert?'改用快答':'改用逐步作答';
+  vt.style.display=can?'':'none';vt.textContent=S.useVert?tr('改用快答','Answer only'):tr('改用逐步作答','Show my steps');
   if(S.useVert){
-    box.innerHTML=stepHTML(q,'in')+`<p class="note" style="margin:0">每一行把框框裡的結果算出來，按 Enter 或「下一格」換到下一個框。</p>`;
+    box.innerHTML=stepHTML(q,'in')+`<p class="note" style="margin:0">${tr('每一行把框框裡的結果算出來，按 Enter 或「下一格」換到下一個框。','Work out the number in each box, line by line. Press Enter or “Next box” to move on.')}</p>`;
     focusEl(box.querySelector('.sin'));
   }else if(q.type==='word'){
-    const txt=esc(q.text).replace(/(\d+)/g,'<span class="n">$1</span>');
-    box.innerHTML=`<p class="wtext">${txt}</p><div class="wans">答：${q.two?`<input class="ain" id="a1" aria-label="答案"> ${esc(q.d.u)}，還剩 <input class="ain" id="a2" aria-label="剩下"> ${esc(q.d.u2)}`:`<input class="ain" id="a1" aria-label="答案"> ${esc(q.d.u)}`}</div>`;
+    const txt=esc(qText(q)).replace(/(\d+)/g,'<span class="n">$1</span>');
+    if(EN()&&q.d.en){const E=q.d.en;box.innerHTML=`<p class="wtext" lang="en">${txt}</p><div class="wans" lang="en">Answer: ${q.two?`<input class="ain" id="a1" aria-label="Answer"> ${esc(E.u)}, with <input class="ain" id="a2" aria-label="Left over"> ${esc(E.u2)} left over`:`<input class="ain" id="a1" aria-label="Answer"> ${esc(E.u)}`}</div>`}
+    else box.innerHTML=`<p class="wtext">${txt}</p><div class="wans">答：${q.two?`<input class="ain" id="a1" aria-label="答案"> ${esc(q.d.u)}，還剩 <input class="ain" id="a2" aria-label="剩下"> ${esc(q.d.u2)}`:`<input class="ain" id="a1" aria-label="答案"> ${esc(q.d.u)}`}</div>`;
   }else{
     box.innerHTML=`<div class="expr">${esc(q.text)} =</div><div class="expr"><input class="ain" id="a1" aria-label="答案"></div>`;
   }
@@ -835,7 +873,7 @@ function move(el,d){const r=rowInputs(el);const i=r.indexOf(el);const n=r[i+d];i
 function moveRow(el,d){const all=$$('#qbox input[data-r]');const rows=[...new Set(all.map(x=>x.dataset.r))];const ri=rows.indexOf(el.dataset.r)+d;if(ri<0||ri>=rows.length)return;const cand=all.filter(x=>x.dataset.r===rows[ri]);let best=cand[0];cand.forEach(c=>{if(Math.abs(c.dataset.col-el.dataset.col)<Math.abs(best.dataset.col-el.dataset.col))best=c});focusEl(best)}
 function buildPad(){
   const keys=['1','2','3','4','5','6','7','8','9','⌫','0','⇥'];
-  $('#pad').innerHTML=keys.map(k=>`<button type="button" data-k="${k}" class="${k==='⌫'||k==='⇥'?'fn':''}" aria-label="${k==='⌫'?'刪除':k==='⇥'?'下一格':k}">${k==='⇥'?'下一格':k}</button>`).join('')+`<button type="button" class="wide" data-k="ok" id="okBtn">確認答案</button>`;
+  $('#pad').innerHTML=keys.map(k=>`<button type="button" data-k="${k}" class="${k==='⌫'||k==='⇥'?'fn':''}" aria-label="${k==='⌫'?tr('刪除','Delete'):k==='⇥'?tr('下一格','Next box'):k}">${k==='⇥'?tr('下一格','Next box'):k}</button>`).join('')+`<button type="button" class="wide" data-k="ok" id="okBtn">${tr('確認答案','Check')}</button>`;
 }
 $('#pad').addEventListener('mousedown',e=>e.preventDefault());
 $('#pad').addEventListener('click',e=>{
@@ -853,7 +891,7 @@ $('#vtoggle').addEventListener('click',()=>{if(!S||S.answered)return;S.vert=!S.u
 $('#quit').addEventListener('click',()=>{
   if(S&&S.running&&S.round){const k=S.kind;ask('放棄這一項？',`現在結束的話，「${KIND_NAME[k]}」這一項會算放棄，不計分。`,()=>{endSession();const r=DATA.round;if(r&&r.active){r.items[k]={st:'skip'};save()}location.hash='#home';renderHome();show('home');maybeSettle()},'放棄這一項','繼續作答');return}
   if(S&&S.n>0)finish();else{endSession(true);location.hash='#home'}});
-function scoreTxt(){return S.round?`答對 ${S.ok}｜得分 ${S.ok*S.mult}`:`答對 ${S.ok}`}
+function scoreTxt(){return EN()?(S.round?`Correct ${S.ok} | Points ${S.ok*S.mult}`:`Correct ${S.ok}`):(S.round?`答對 ${S.ok}｜得分 ${S.ok*S.mult}`:`答對 ${S.ok}`)}
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&S&&S.running&&S.answered&&$('#v-play').classList.contains('on')&&e.target.tagName!=='INPUT'){e.preventDefault();goNext()}});
 
 function submit(){
@@ -883,29 +921,29 @@ function submit(){
 function goNext(){if(!S)return;nextQ()}
 const OK_SVG=`<svg viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="17" fill="none" stroke="var(--red)" stroke-width="4.5"/></svg>`;
 const NO_SVG=`<svg viewBox="0 0 42 42" aria-hidden="true"><path d="M10 10 32 32M32 10 10 32" stroke="var(--red)" stroke-width="5" stroke-linecap="round"/></svg>`;
-const PRAISE=['答對了！','好厲害！','完全正確！','又快又準！','漂亮！'];
+const PRAISE=['答對了！','好厲害！','完全正確！','又快又準！','漂亮！'],PRAISE_EN=['Correct!','Great job!','Spot on!','Fast and right!','Nice work!'];
 function procHTML(q){
-  if(q.type==='word')return`<ul class="steps"><li>列式：${esc(q.d.eq)}</li></ul>${q.d.note?`<p style="margin:0">${esc(q.d.note)}</p>`:''}<p style="margin:0">答：${esc(ansStr(q))}</p>`;
+  if(q.type==='word'){const E=EN()&&q.d.en?q.d.en:null;const eq=E?E.eq:q.d.eq,note=E?E.note:q.d.note;return`<ul class="steps"><li>${tr('列式：','Equation: ')}${esc(eq)}</li></ul>${note?`<p style="margin:0">${esc(note)}</p>`:''}<p style="margin:0">${tr('答：','Answer: ')}${esc(ansStr(q))}</p>`}
   return`<div class="paper ppad">${stepHTML(q,'ans')}</div>`;
 }
 function showFeedback(q,ok,label,sec){
   const fb=$('#fb');fb.className='fb show '+(ok?'ok':'no');
   const last=S.total!==Infinity&&S.n>=S.total;
-  const nextTxt=last?'看成績 →':'下一題 →';
+  const nextTxt=last?tr('看成績 →','See results →'):tr('下一題 →','Next →');
   if(ok){
-    let extra='';if(q.wid){const w=DATA.wrong.find(x=>x.id===q.wid);extra=w?`　錯題進度 ${w.streak}/3`:'　這個錯題已經克服了！'}
-    fb.innerHTML=`<div class="head">${OK_SVG}${pick(PRAISE)}<span class="note">用時 ${sec.toFixed(1)} 秒${extra}</span></div>${S.kind==='sprint'?'':`<button class="btn blue next" id="nextBtn">${nextTxt}</button>`}`;
+    let extra='';if(q.wid){const w=DATA.wrong.find(x=>x.id===q.wid);extra=w?tr(`　錯題進度 ${w.streak}/3`,`　Review progress ${w.streak}/3`):tr('　這個錯題已經克服了！','　Mistake cleared!')}
+    fb.innerHTML=`<div class="head">${OK_SVG}${pick(EN()?PRAISE_EN:PRAISE)}<span class="note">${tr(`用時 ${sec.toFixed(1)} 秒`,`${sec.toFixed(1)} s`)}${extra}</span></div>${S.kind==='sprint'?'':`<button class="btn blue next" id="nextBtn">${nextTxt}</button>`}`;
   }else{
-    fb.innerHTML=`<div class="head">${NO_SVG}再想一想　<span style="font-size:18px">正確答案：<b style="color:var(--red)">${esc(ansStr(q))}</b></span></div>
+    fb.innerHTML=`<div class="head">${NO_SVG}${tr('再想一想','Not quite')}　<span style="font-size:18px">${tr('正確答案：','Correct answer: ')}<b style="color:var(--red)">${esc(ansStr(q))}</b></span></div>
       <div class="proc">${procHTML(q)}</div>
-      ${label?`<p class="tip"><b>可能原因：${esc(label)}</b>　${esc(TIPS[label]||'')}</p>`:''}
+      ${label?`<p class="tip"><b>${tr('可能原因：','Possible cause: ')}${esc(labelTxt(label))}</b>　${esc(tipTxt(label))}</p>`:''}
       <button class="btn blue next" id="nextBtn">${nextTxt}</button>`;
   }
-  $('#okBtn').textContent=last?'看成績':'下一題';
+  $('#okBtn').textContent=last?tr('看成績','See results'):tr('下一題','Next');
   const nb=$('#nextBtn');if(nb){nb.addEventListener('click',goNext);if(!COARSE)nb.focus({preventScroll:true})}
   fb.scrollIntoView({block:'nearest',behavior:'smooth'});
 }
-function resetOk(){const b=$('#okBtn');if(b)b.textContent='確認答案'}
+function resetOk(){const b=$('#okBtn');if(b)b.textContent=tr('確認答案','Check')}
 
 // ---------- recording, wrong book, adaptive ----------
 const THR={as2:[10,4],mul2:[12,5],div2:[14,6],md2:[16,6],mx:[22,8],word:[40,8]};
@@ -913,7 +951,7 @@ function record(q,ok,sec,label,u,u2){
   const day=todayStr();const D=DATA.days[day]||(DATA.days[day]={n:0,ok:0,sec:0,t:{}});
   D.n++;D.sec+=sec;if(ok)D.ok++;const T=D.t[q.type]||(D.t[q.type]={n:0,ok:0,sec:0});T.n++;T.sec+=sec;if(ok)T.ok++;
   if(!ok&&label)DATA.errs[label]=(DATA.errs[label]||0)+1;
-  if(q.wid){const w=DATA.wrong.find(x=>x.id===q.wid);if(w){if(ok){w.streak++;if(w.streak>=3){DATA.wrong=DATA.wrong.filter(x=>x!==w);toast('克服一種錯題了！')}}else w.streak=0}}
+  if(q.wid){const w=DATA.wrong.find(x=>x.id===q.wid);if(w){if(ok){w.streak++;if(w.streak>=3){DATA.wrong=DATA.wrong.filter(x=>x!==w);toast(tr('克服一種錯題了！','You cleared a mistake!'))}}else w.streak=0}}
   else if(!ok)addWrong(q,label);
   if(!q.wid)adapt(q.type,ok,sec);
   S.items.push({type:q.type,text:qLabel(q),ans:ansStr(q),ok,sec,label,u:u==null?'':(q.two&&u2?`${u} … ${u2}`:u)});
@@ -933,8 +971,8 @@ function adapt(t,ok,sec){
   const A=DATA.adapt[t]||(DATA.adapt[t]={st:0,wr:0,ts:[]});
   if(ok){A.st++;A.wr=0;A.ts.push(sec);if(A.ts.length>5)A.ts.shift();
     if(A.st>=5){const avg=A.ts.reduce((x,y)=>x+y,0)/A.ts.length;const lv=s.level[t];const thr=(THR[t][0]+THR[t][1]*lv)*(S&&S.useVert?1.6:1);
-      if(avg<=thr&&lv<8){s.level[t]=lv+1;toast(`${TYPES[t].name} 升級到 Lv${lv+1}！`)}A.st=0;A.ts=[]}}
-  else{A.wr++;A.st=0;A.ts=[];if(A.wr>=2){const lv=s.level[t];if(lv>1){s.level[t]=lv-1;toast(`${TYPES[t].name} 先回到 Lv${lv-1} 穩穩練`)}A.wr=0}}
+      if(avg<=thr&&lv<8){s.level[t]=lv+1;toast(tr(`${TYPES[t].name} 升級到 Lv${lv+1}！`,`${TYPES[t].en}: level up to Lv${lv+1}!`))}A.st=0;A.ts=[]}}
+  else{A.wr++;A.st=0;A.ts=[];if(A.wr>=2){const lv=s.level[t];if(lv>1){s.level[t]=lv-1;toast(tr(`${TYPES[t].name} 先回到 Lv${lv-1} 穩穩練`,`${TYPES[t].en}: back to Lv${lv-1} for more practice`))}A.wr=0}}
 }
 function endSession(silent){if(!S)return;S.running=false;clearInterval(tick)}
 function finish(){
@@ -1030,6 +1068,7 @@ const SHEET_CSS=`.sheet{background:#fff;color:#111;font-family:'Noto Sans TC',sy
 const st=document.createElement('style');st.textContent=SHEET_CSS;document.head.appendChild(st);
 let WS=null;
 function renderWsOpts(){
+  $('#wsLang').value=ST().lang||'zh';const ti=$('#wsTitle');if(ti.value==='多步驟計算練習'&&EN())ti.value='Multi-step Calculation Practice';else if(ti.value==='Multi-step Calculation Practice'&&!EN())ti.value='多步驟計算練習';
   const en=enabledTypes();if(!renderWsOpts.sel)renderWsOpts.sel=en.filter(k=>k!=='word').slice(0,3);
   const sel=renderWsOpts.sel=renderWsOpts.sel.filter(k=>en.includes(k));if(!sel.length&&en.length)sel.push(en[0]);
   $('#wsTypes').innerHTML=en.map(k=>`<button class="chip ${sel.includes(k)?'on':''}" data-t="${k}" aria-pressed="${sel.includes(k)}"><b>${TYPES[k].name} <span class="lv">${lvlLabel(k)}</span></b><small>${esc(describe(k,cfgFor(k)))}</small></button>`).join('');
@@ -1038,23 +1077,24 @@ $('#wsTypes').addEventListener('click',e=>{const c=e.target.closest('.chip');if(
 function sheetHTML(qs,o){
   const qe=qs.filter(q=>q.type!=='word'),qw=qs.filter(q=>q.type==='word');const st=o.lay==='s';
   let i=0;const no=()=>`<span class="no">${++i}.</span>`;
-  let h=`<h1>${esc(o.title)}</h1><div class="meta"><span>姓名：＿＿＿＿＿＿</span><span>日期：＿＿＿＿＿＿</span><span>用時：＿＿＿＿ 分</span><span>得分：＿＿＿＿</span></div><p class="sub2">${esc([...new Set(qs.map(q=>TYPES[q.type].name+'：'+describe(q.type,q.cfg)))].join('；'))}</p>`;
+  let h=EN()?`<h1>${esc(o.title)}</h1><div class="meta"><span>Name: ____________</span><span>Date: ____________</span><span>Time: ______ min</span><span>Score: ______</span></div><p class="sub2">${esc([...new Set(qs.map(q=>TYPES[q.type].en))].join(' · '))}</p>`:`<h1>${esc(o.title)}</h1><div class="meta"><span>姓名：＿＿＿＿＿＿</span><span>日期：＿＿＿＿＿＿</span><span>用時：＿＿＿＿ 分</span><span>得分：＿＿＿＿</span></div><p class="sub2">${esc([...new Set(qs.map(q=>TYPES[q.type].name+'：'+describe(q.type,q.cfg)))].join('；'))}</p>`;
   if(qe.length)h+=st?`<div class="qs s">${qe.map(q=>`<div class="q s">${no()}<div><div>${esc(q.text)}</div>${reduceParts(q.d.expr).map(()=>'<div class="ln">= <span class="bl" style="min-width:11em"></span></div>').join('')}</div></div>`).join('')}</div>`
     :`<div class="qs">${qe.map(q=>`<div class="q">${no()}<span>${esc(q.text)} = <span class="bl"></span></span></div>`).join('')}</div>`;
-  if(qw.length)h+=`<div class="qs w" style="margin-top:14px">${qw.map(q=>`<div class="q w"><span>${no()}${esc(q.text)}</span><span>答：<span class="bl" style="min-width:12em"></span></span></div>`).join('')}</div>`;
-  if(o.ans){i=0;h+=`<div class="ansp"><h1>答案</h1><div class="ansl${st?' st':''}">${qe.concat(qw).map(q=>`<div>${++i}. ${st&&q.type!=='word'?esc(reduceSteps(q.d.expr).join(' → ')):esc(ansStr(q))}</div>`).join('')}</div></div>`}
+  if(qw.length)h+=`<div class="qs w" style="margin-top:14px">${qw.map(q=>`<div class="q w"><span>${no()}${esc(qText(q))}</span><span>${tr('答：','Answer: ')}<span class="bl" style="min-width:12em"></span></span></div>`).join('')}</div>`;
+  if(o.ans){i=0;h+=`<div class="ansp"><h1>${tr('答案','Answers')}</h1><div class="ansl${st?' st':''}">${qe.concat(qw).map(q=>`<div>${++i}. ${st&&q.type!=='word'?esc(reduceSteps(q.d.expr).join(' → ')):esc(ansStr(q))}</div>`).join('')}</div></div>`}
   return h;
 }
 function makeSheet(){
   const types=renderWsOpts.sel,n=+$('#wsN').value;const lay=$('#wsLay').value;
   const qs=[];for(let i=0;i<n;i++){const t=types[i%types.length];qs.push(makeQ(t,cfgFor(t)))}
-  const o={title:$('#wsTitle').value||'多位數計算練習',ans:$('#wsAns').checked,lay};
+  const o={title:$('#wsTitle').value||tr('多步驟計算練習','Multi-step Calculation Practice'),ans:$('#wsAns').checked,lay};
   const body=sheetHTML(qs,o);$('#wsPrev').innerHTML=body;
   WS=`<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><title>${esc(o.title)}</title><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=Nunito:wght@700;800&display=swap" rel="stylesheet"><style>body{margin:0;background:#eee}@page{size:A4;margin:0}@media print{body{background:#fff}.sheet{box-shadow:none}.tip{display:none}}.tip{font:14px sans-serif;text-align:center;padding:10px}${SHEET_CSS}</style></head><body><p class="tip">按 Ctrl+P（Mac：⌘+P）列印，或在列印視窗選「另存為 PDF」。</p><div class="sheet">${body}</div></body></html>`;
   $('#wsCopy').disabled=false;$('#wsPrint').disabled=false;$('#wsDl').disabled=!DL;$('#wsMsg').textContent=DL?'':'這個檢視無法下載檔案，可以用「複製 HTML」貼到文字檔存成 .html。';
 }
 let DL=null;
 $('#wsMake').addEventListener('click',makeSheet);
+$('#wsLang').addEventListener('change',e=>{ST().lang=e.target.value;save();renderWsOpts();if(WS)makeSheet()});
 $('#wsDl').addEventListener('click',async()=>{if(!WS||!DL)return;try{await DL.save({filename:`${$('#wsTitle').value||'學習單'}-${todayStr()}.html`,data:WS});$('#wsMsg').textContent='已下載，用瀏覽器開啟後即可列印或存成 PDF。'}catch(e){$('#wsMsg').textContent=e&&e.code==='declined'?'已取消下載。':'下載失敗，請改用「複製 HTML」。'}});
 $('#wsCopy').addEventListener('click',async()=>{if(!WS)return;try{await navigator.clipboard.writeText(WS);$('#wsMsg').textContent='已複製，貼到記事本後存成「學習單.html」即可開啟列印。'}catch(e){$('#wsMsg').textContent='無法複製，請改用下載。'}});
 
